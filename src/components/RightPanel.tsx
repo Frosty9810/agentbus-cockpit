@@ -269,7 +269,7 @@ const TurnPanel: React.FC<TurnPanelProps> = ({
   const folder = folderLabel(turn.folder, turn.folderRef, folders);
 
   // How the turn continued, from its turn.started: the chat no longer shows it.
-  const continued = continuedLine(turn.detail, session?.turnsList ?? []);
+  const continuationLines = continuedLines(turn.detail, session?.turnsList ?? []);
 
   const hasContext = !!loadTurnContext && !!loadSessionContext;
   let baseTabs = loadDiff ? TURN_TABS : TURN_TABS.filter(([k]) => k !== 'changes');
@@ -334,7 +334,7 @@ const TurnPanel: React.FC<TurnPanelProps> = ({
             </div>
           )}
         </div>
-        {continued && <div className="turn-cont">{continued}</div>}
+        {continuationLines.map((line) => <div key={line} className="turn-cont">{line}</div>)}
       </div>
 
     </>
@@ -840,18 +840,18 @@ export function turnModels(turn: TurnDetail): string[] {
   return seen;
 }
 
-// How a turn continued, as one line for the turn panel: "Continued from
-// turn 1 (replay)", "Resumed (vendor resume)", or "Continued after turn 1 was
-// interrupted (reason)". null for a turn that started fresh.
-export function continuedLine(detail: TurnDetail | undefined, turns: { id: string; turnNumber: number }[]): string | null {
-  if (!detail) return null;
+// A transcript continuation can also carry recovery details from an interrupted turn.
+function continuedLines(detail: TurnDetail | undefined, turns: { id: string; turnNumber: number }[]): string[] {
+  if (!detail) return [];
   const notes = turnNotes(detail);
-  if (notes.continuity === 'transcript') return 'Continued with a text transcript';
+  const lines = notes.continuity === 'transcript' ? ['Continued with a text transcript'] : [];
   const label = continuityLabel(notes, turns);
-  if (!label) return null;
-  if (notes.recovered) return label.charAt(0).toUpperCase() + label.slice(1);
-  if (notes.continuity === 'resume') return 'Resumed (vendor resume)';
-  return `${label.charAt(0).toUpperCase() + label.slice(1)} (replay)`;
+  if (!label) return lines;
+  const sentence = label.charAt(0).toUpperCase() + label.slice(1);
+  if (notes.recovered) lines.push(sentence);
+  else if (notes.continuity === 'resume') lines.push('Resumed (vendor resume)');
+  else lines.push(`${sentence} (replay)`);
+  return lines;
 }
 
 // The turn tabs, in the mockup's order. Reasoning is not here: the API has

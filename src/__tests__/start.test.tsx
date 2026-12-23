@@ -2230,6 +2230,19 @@ describe('How a turn continued', () => {
     b.r.unmount();
   });
 
+  it('shows both transcript continuity and interruption details from one turn start', async () => {
+    const { r } = await openTurn2([
+      ...oneTurn('s1', 'first'),
+      ...nextTurn('s1', { continuity: 'transcript', recovered_from: 'T1-s1', recovered_reason: 'the agent stopped' }),
+    ]);
+    const lines = Array.from(r.container.querySelectorAll('#d-head .turn-cont'), (line) => line.textContent);
+    expect(lines).toEqual([
+      'Continued with a text transcript',
+      'Continued after turn 1 was interrupted (the agent stopped)',
+    ]);
+    r.unmount();
+  });
+
   it.each([['{}', {}], ['[]', []], ['{foo}', { foo: 'bar' }], ['blank', '   '], ['number', 42]])(
     'ignores a recovered_from of %s and shows the replay line',
     async (_n, value) => {
